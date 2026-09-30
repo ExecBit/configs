@@ -1,10 +1,9 @@
 #!/bin/bash
+# Select a profile (profiles/<name>.lua). The lua config reads the active
+# profile from the cache file on load/reload — no file copying needed.
 
 PROFILES_DIR="$HOME/.config/hypr/profiles"
-CONF_DIR="$HOME/.config/hypr/conf"
 CACHE_FILE="$HOME/.cache/hypr_profile"
-
-OVERLAY_FILES=("monitor.conf" "input.conf" "autostart.conf")
 
 # Read currently active profile
 CURRENT=""
@@ -14,8 +13,9 @@ fi
 
 # List available profiles (excluding default)
 PROFILE_LIST=""
-for dir in "$PROFILES_DIR"/*/; do
-    NAME=$(basename "$dir")
+for f in "$PROFILES_DIR"/*.lua; do
+    [ -e "$f" ] || continue
+    NAME=$(basename "$f" .lua)
     [ "$NAME" = "default" ] && continue
     if [ "$NAME" = "$CURRENT" ]; then
         PROFILE_LIST+="[✓] ${NAME}\n"
@@ -30,27 +30,10 @@ if [ -z "$SELECTED" ]; then
     exit 0
 fi
 
-PROFILE_DIR="$PROFILES_DIR/$SELECTED"
-if [ ! -d "$PROFILE_DIR" ]; then
+if [ ! -f "$PROFILES_DIR/${SELECTED}.lua" ]; then
     exit 1
 fi
 
-# Copy default base files
-for f in "${OVERLAY_FILES[@]}"; do
-    if [ -f "$PROFILES_DIR/default/$f" ]; then
-        cp "$PROFILES_DIR/default/$f" "$CONF_DIR/$f"
-    fi
-done
-
-# Overlay selected profile files on top
-for f in "${OVERLAY_FILES[@]}"; do
-    if [ -f "$PROFILE_DIR/$f" ]; then
-        cp "$PROFILE_DIR/$f" "$CONF_DIR/$f"
-    fi
-done
-
-# Save active profile
+# Save active profile and let the lua config pick it up
 echo "$SELECTED" > "$CACHE_FILE"
-
-# Reload hyprland
 hyprctl reload
