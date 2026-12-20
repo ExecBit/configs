@@ -1,12 +1,3 @@
--- =============================================================
--- Hyprland configuration (Lua API)
--- Migrated from hyprlang (former hyprland.conf + conf/*.conf)
--- =============================================================
-
-----------------
----- ENVS ----
-----------------
-
 local env = {
     -- XDG Desktop Portal
     XDG_CURRENT_DESKTOP = "Hyprland",
@@ -23,21 +14,11 @@ local env = {
     GDK_SCALE   = "1",
     GDK_BACKEND = "wayland,x11,*",
 
-    -- Clutter
-    CLUTTER_BACKEND = "wayland",
-
-    -- Mozilla
-    MOZ_ENABLE_WAYLAND = "1",
-
     -- Cursor
     XCURSOR_SIZE = "24",
 
     -- AppImage
     APPIMAGELAUNCHER_DISABLE = "1",
-
-    -- Chromium/Electron (Ozone)
-    OZONE_PLATFORM               = "wayland",
-    ELECTRON_OZONE_PLATFORM_HINT = "wayland",
 
     -- SDL
     SDL_VIDEODRIVER = "wayland",
@@ -95,11 +76,19 @@ hl.config({
         },
         layout = "dwindle",
     },
+    gestures = {
+        workspace_swipe_distance = 300,
+        workspace_swipe_cancel_ratio = 0.3,
+        workspace_swipe_create_new = false,
+        workspace_swipe_direction_lock = true,
+    },
     binds = {
         movefocus_cycles_fullscreen = 1,
     },
     misc = {
         allow_session_lock_restore = 1,
+        mouse_move_enables_dpms = true,
+        key_press_enables_dpms = true,
     },
     decoration = {
         rounding           = 10,
@@ -113,7 +102,6 @@ hl.config({
             new_optimizations   = true,
             ignore_opacity      = true,
             xray                = true,
-            -- blurls = "waybar",
         },
         shadow = {
             enabled      = true,
@@ -129,20 +117,10 @@ hl.config({
 ----------------
 
 local curves = {
-    linear        = { 0, 0, 1, 1 },
-    md3_standard  = { 0.2, 0, 0, 1 },
     md3_decel     = { 0.05, 0.7, 0.1, 1 },
     md3_accel     = { 0.3, 0, 0.8, 0.15 },
-    overshot      = { 0.05, 0.9, 0.1, 1.1 },
-    crazyshot     = { 0.1, 1.5, 0.76, 0.92 },
-    hyprnostretch = { 0.05, 0.9, 0.1, 1.0 },
     menu_decel    = { 0.1, 1, 0, 1 },
     menu_accel    = { 0.38, 0.04, 1, 0.07 },
-    easeInOutCirc = { 0.85, 0, 0.15, 1 },
-    easeOutCirc   = { 0, 0.55, 0.45, 1 },
-    easeOutExpo   = { 0.16, 1, 0.3, 1 },
-    softAcDecel   = { 0.26, 0.26, 0.15, 1 },
-    md2           = { 0.4, 0, 0.2, 1 }, -- use with 0.2s duration
 }
 
 for name, p in pairs(curves) do
@@ -181,17 +159,11 @@ end
 local input = {
     kb_layout  = "us,ru",
     kb_options = "grp:win_space_toggle", -- profiles override per-keyboard
-    kb_variant = "",
-    kb_model   = "",
 
     follow_mouse  = 1,
     sensitivity   = 0, -- pointer speed: -1.0 - 1.0, 0 = no modification
 
     touchpad = {
-        -- for desktop
-        -- natural_scroll = false,
-
-        -- for laptop
         natural_scroll          = true,
         middle_button_emulation = true,
         clickfinger_behavior    = false,
@@ -206,41 +178,37 @@ end
 
 hl.config({ input = input })
 
--- gestures
--- hl.gesture(...) -- (workspace_swipe was disabled in the legacy config)
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
-----------------
----- BINDS ----
-----------------
+local function maximizeGesture(direction, action)
+    hl.gesture({
+        fingers = 3,
+        direction = direction,
+        action = function()
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = action }))
+        end,
+    })
+end
+
+maximizeGesture("up", "set")
+maximizeGesture("down", "unset")
 
 require("binds")
-
-----------------
----- RULES ----
-----------------
-
--- former conf/rules.conf was empty except these:
--- layerrule = noanim, hyprpicker
--- layerrule = noanim, selection
 
 ----------------
 ---- AUTOSTART ----
 ----------------
 
 local autostart = profile.autostart or {
-    "~/.config/hypr/scripts/xdg.sh", -- xdg portal (screen sharing) + portals
     "waybar",
     "hyprpaper",
     "hypridle",
     "nm-applet --indicator",
     "blueman-applet",
-    -- "dunst",
     "swaync",
-    "xdg-settings set default-web-browser zen.desktop",
     "systemctl --user start hyprpolkitagent",
-    "wl-paste --watch cliphist store", -- cliphist history
+    "command -v cliphist >/dev/null && wl-paste --watch cliphist store",
     "hyprctl setcursor Bibata-Modern-Ice 24",
-    -- from hyprland.conf: dbus env for xdg-desktop-portal
     "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP",
 }
 

@@ -1,27 +1,23 @@
--- Keybindings (migrated from conf/bindings.conf)
-
-local MAIN  = "ALT"    -- was $mainMod = LALT
-local SEC   = "SUPER"  -- was $secondaryMod
+local MAIN  = "ALT"
+local SEC   = "SUPER"
 
 ----------------
 ---- WINDOWS ----
 ----------------
 
 hl.bind(MAIN .. " + q", hl.dsp.exec_cmd("alacritty"))
-hl.bind(MAIN .. " + c", hl.dsp.window.close())                       -- was killactive
+hl.bind(MAIN .. " + c", hl.dsp.window.close())
 hl.bind(MAIN .. " + m", hl.dsp.exit())
-hl.bind(MAIN .. " + v", hl.dsp.window.float({ action = "toggle" }))  -- was togglefloating
+hl.bind(MAIN .. " + v", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(MAIN .. " + e", hl.dsp.exec_cmd("fuzzel"))
 hl.bind(SEC  .. " + l", hl.dsp.exec_cmd("hyprlock"))
-hl.bind(MAIN .. " + w", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+hl.bind(MAIN .. " + w", hl.dsp.window.fullscreen({ mode = "maximized" }))
 
-hl.bind(SEC  .. " + SHIFT + s", hl.dsp.exec_cmd(
-    [[grim -g "$(slurp)" -t ppm - | satty --filename - --fullscreen --output-filename ~/Pictures/Screenshots/satty-$(date '+%Y%m%d-%H:%M:%S').png]]
-))
-hl.bind(MAIN .. " + Print", hl.dsp.exec_cmd("grimblast --notify copysave active"))
+hl.bind(SEC .. " + SHIFT + s", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh area"))
+hl.bind(MAIN .. " + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh window"))
 
 hl.bind(SEC  .. " + SHIFT + m", hl.dsp.exec_cmd("~/.config/hypr/scripts/profile_switch.sh"))
-hl.bind(SEC  .. " + CTRL + r", hl.dispatch("reload"))                -- was: exec hyprctl reload
+hl.bind(SEC  .. " + CTRL + r", hl.dsp.reload_config())
 
 ----------------
 ---- FOCUS ----
@@ -52,38 +48,43 @@ hl.bind(MAIN .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(MAIN .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(MAIN .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- rename current workspace via fuzzel
-hl.bind(MAIN .. " + SHIFT + r", hl.dsp.exec_cmd(
-    [[current_id=$(hyprctl activeworkspace -j | jq '.id') && new_name=$(fuzzel --dmenu --prompt="Имя таба ($current_id): ") && [ ! -z "$new_name" ] && hyprctl dispatch renameworkspace $current_id "$new_name"]]
-))
+hl.bind(MAIN .. " + SHIFT + r", function()
+    local workspace = hl.get_active_workspace()
+    if workspace then
+        hl.exec_cmd("~/.config/hypr/scripts/rename.sh " .. workspace.id)
+    end
+end)
 
--- TODO event triggered by all lid switch
--- hl.bind("switch:on:lid_switch", function()
---     hl.dispatch("exec", "hyprlock && systemctl suspend")
--- end)
+-- Lid events must also work while the session is locked.
+local lidOptions = { locked = true, ignore_mods = true, dont_inhibit = true }
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/lock.sh --lid-close"), lidOptions)
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/lock.sh --lid-open"), lidOptions)
 
 ----------------
 ---- MEDIA KEYS ----
 ----------------
 
-local media = {
-    XF86MonBrightnessUp   = "brightnessctl -q s +10%",          -- increase brightness by 10%
-    XF86MonBrightnessDown = "brightnessctl -q s 10%-",          -- reduce brightness by 10%
-    XF86AudioRaiseVolume  = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
+local adjustments = {
+    XF86MonBrightnessUp   = "~/.config/hypr/scripts/brightness.sh up",
+    XF86MonBrightnessDown = "~/.config/hypr/scripts/brightness.sh down",
+    XF86AudioRaiseVolume  = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",
     XF86AudioLowerVolume  = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+}
+
+for key, cmd in pairs(adjustments) do
+    hl.bind(key, hl.dsp.exec_cmd(cmd), { locked = true, repeating = true })
+end
+
+local media = {
     XF86AudioMute         = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     XF86AudioPlay         = "playerctl play-pause",
     XF86AudioPause        = "playerctl pause",
     XF86AudioNext         = "playerctl next",
     XF86AudioPrev         = "playerctl previous",
     XF86AudioMicMute      = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
-    XF86Lock              = "hyprlock",
+    XF86ScreenSaver       = "hyprlock",
 }
 
 for key, cmd in pairs(media) do
     hl.bind(key, hl.dsp.exec_cmd(cmd))
 end
-
--- keyboard backlight
-hl.bind("code:238", hl.dsp.exec_cmd("brightnessctl -d smc::kbd_backlight s +10"))
-hl.bind("code:237", hl.dsp.exec_cmd("brightnessctl -d smc::kbd_backlight s 10-"))
