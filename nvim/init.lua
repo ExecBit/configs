@@ -1,4 +1,6 @@
 require("config.options")
 require("config.keymaps")
-require("core.lazy")
+require("plugins")
+require("config.statusline")
+require("core.completion")
 require("core.lsp")

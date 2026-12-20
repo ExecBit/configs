@@ -1,54 +1,29 @@
-return {
-    'stevearc/overseer.nvim',
-    cmd = {
-        "OverseerOpen",
-        "OverseerClose",
-        "OverseerToggle",
-        "OverseerSaveBundle",
-        "OverseerLoadBundle",
-        "OverseerDeleteBundle",
-        "OverseerRunCmd",
-        "OverseerRun",
-        "OverseerInfo",
-        "OverseerBuild",
-        "OverseerQuickAction",
-        "OverseerTaskAction",
-        "OverseerClearCache",
-    },
-    opts = {
-        dap = false,
-        task_list = {
-            bindings = {
-              ["<C-h>"] = false,
-              ["<C-j>"] = false,
-              ["<C-k>"] = false,
-              ["<C-l>"] = false,
-            },
-        },
-        form = {
-            win_opts = {
-              winblend = 0,
-            },
-        },
-        confirm = {
-            win_opts = {
-              winblend = 0,
-            },
-        },
-        task_win = {
-            win_opts = {
-              winblend = 0,
-            },
+local overseer = require("overseer")
+overseer.setup({
+    dap = false,
+    task_list = {
+        keymaps = {
+            ["<C-h>"] = false,
+            ["<C-j>"] = false,
+            ["<C-k>"] = false,
+            ["<C-l>"] = false,
         },
     },
+    form = { win_opts = { winblend = 0 } },
+    task_win = { win_opts = { winblend = 0 } },
+})
 
-    keys = {
-        { "<leader>ow", "<cmd>OverseerToggle<cr>",      desc = "Task list" },
-        { "<leader>oo", "<cmd>OverseerRun<cr>",         desc = "Run task" },
-        { "<leader>oq", "<cmd>OverseerQuickAction<cr>", desc = "Action recent task" },
-        { "<leader>oi", "<cmd>OverseerInfo<cr>",        desc = "Overseer Info" },
-        { "<leader>ob", "<cmd>OverseerLoadBundle<cr>",  desc = "Load Bundle" },
-        { "<leader>ot", "<cmd>OverseerTaskAction<cr>",  desc = "Task action" },
-        { "<leader>oc", "<cmd>OverseerClearCache<cr>",  desc = "Clear cache" },
-    },
-}
+local map = vim.keymap.set
+map("n", "<leader>ow", "<cmd>OverseerToggle<cr>", { desc = "Task list" })
+map("n", "<leader>oo", "<cmd>OverseerRun<cr>", { desc = "Run task" })
+map("n", "<leader>oi", "<cmd>checkhealth overseer<cr>", { desc = "Overseer health" })
+map("n", "<leader>ot", "<cmd>OverseerTaskAction<cr>", { desc = "Task action" })
+map("n", "<leader>oc", overseer.clear_task_cache, { desc = "Clear task cache" })
+map("n", "<leader>oq", function()
+    local task = overseer.list_tasks()[1]
+    if task then
+        overseer.run_action(task)
+    else
+        vim.notify("No recent tasks")
+    end
+end, { desc = "Action on recent task" })
