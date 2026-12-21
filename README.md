@@ -8,7 +8,7 @@
 
 | Где | Что там лежит |
 | --- | --- |
-| `~/configs` | Локальный Git-репозиторий. Рабочая ветка — `chezmoi` |
+| `~/configs` | Локальный Git-репозиторий. Рабочая ветка — `main` |
 | `~/configs/home` | Исходники для chezmoi. Этот каталог выбран в [.chezmoiroot](.chezmoiroot) |
 | `~/.config` | Рабочие файлы, которые читают программы |
 | `~/.config/chezmoi/chezmoi.toml` | Профиль и параметры только этого компьютера |
@@ -110,7 +110,7 @@ chezmoi apply
 
 ```sh
 sudo pacman -S --needed git chezmoi
-chezmoi init --source "$HOME/configs" --branch chezmoi https://github.com/ExecBit/configs.git
+chezmoi init --source "$HOME/configs" https://github.com/ExecBit/configs.git
 chezmoi diff
 ```
 
