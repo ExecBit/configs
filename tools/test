@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Exercise real chezmoi without installing packages, contacting GitHub or touching the live home.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+command -v chezmoi >/dev/null || { echo "Install chezmoi to run the integration test." >&2; exit 1; }
+sandbox=$(mktemp -d)
+trap 'rm -rf -- "$sandbox"' EXIT
+export HOME="$sandbox/user"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
+export XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
+unset CHEZMOI_SOURCE_DIR CHEZMOI_CONFIG_FILE
+mkdir -p "$HOME" "$sandbox/source"
+cp -R .chezmoiroot home "$sandbox/source/"
+printf '[cpugraph]\nversion = ""\nsha256 = ""\n' > "$sandbox/source/home/.chezmoidata/cpugraph.toml"
+cd "$sandbox"
+cm() {
+    chezmoi --source "$sandbox/source" --destination "$HOME" --config "$XDG_CONFIG_HOME/chezmoi/chezmoi.toml" "$@"
+}
+cm init --promptDefaults
+cm apply --exclude=scripts
+test -x "$HOME/.config/hypr/scripts/lock.sh"
+test -f "$HOME/.pi/agent/settings.json"
+test -f "$HOME/.config/nvim/init.lua"
+test ! -e "$HOME/.pi/agent/extensions/pi-telegram-notify/config.json"
+test ! -e "$HOME/.config/fish/fish_variables"
+config="$HOME/.config/waybar/config.jsonc"
+test -s "$config"
+if grep -Fq 'cffi/cpugraph' "$config"; then exit 1; fi
+mkdir -p "$HOME/.config/waybar/cffi"
+touch "$HOME/.config/waybar/cffi/waybar-cpugraph.so"
+cm apply --exclude=scripts
+grep -Fq "$HOME/.config/waybar/cffi/waybar-cpugraph.so" "$config"
+cm verify --exclude=scripts
+echo "OK: isolated home, executable scripts, local plugin detection and repeat apply"

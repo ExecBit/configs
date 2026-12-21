@@ -1,0 +1,17 @@
+{{- $profile := promptChoiceOnce . "profile" "Machine profile" (list "default" "home" "office" "laptop") "default" -}}
+{{- $packages := promptChoiceOnce . "packageSet" "Arch packages" (list "none" "desktop" "full") "none" -}}
+{{- $aur := false -}}
+{{- $services := false -}}
+{{- if ne $packages "none" -}}
+{{- $aur = promptBoolOnce . "installAur" "Install optional AUR packages with paru" false -}}
+{{- $services = promptBoolOnce . "enableServices" "Enable NetworkManager and Bluetooth at boot" false -}}
+{{- end -}}
+{{- $graph := promptBoolOnce . "cpuGraph" "Enable Waybar CPU graph when available" true -}}
+sourceDir = {{ .chezmoi.sourceDir | quote }}
+
+[data]
+    profile = {{ $profile | quote }}
+    packageSet = {{ $packages | quote }}
+    installAur = {{ $aur }}
+    enableServices = {{ $services }}
+    cpuGraph = {{ $graph }}

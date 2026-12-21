@@ -1,0 +1,49 @@
+{{- if and (eq .chezmoi.os "linux") (ne .packageSet "none") -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ -f /etc/arch-release ]] || { echo "Package installation requires Arch Linux." >&2; exit 1; }
+(( EUID != 0 )) || { echo "Run chezmoi as your normal user." >&2; exit 1; }
+official=(
+{{ range .packages.desktop }}    {{ . | quote }}
+{{ end }}{{ range index .packages.profiles .profile }}    {{ . | quote }}
+{{ end }}{{ if eq .packageSet "full" }}{{ range .packages.full }}    {{ . | quote }}
+{{ end }}{{ end }}{{ if .installAur }}    base-devel
+{{ end }})
+{{ if eq .packageSet "full" }}
+if pacman-conf --repo-list | grep -Fxq multilib; then
+    official+=(
+{{ range .packages.multilib }}        {{ . | quote }}
+{{ end }}    )
+else
+    echo "Skipping lib32 packages because multilib is disabled." >&2
+fi
+{{ end }}
+# Avoid promoting dependencies to explicitly installed packages.
+mapfile -t missing < <(LC_ALL=C comm -23 \
+    <(printf '%s\n' "${official[@]}" | LC_ALL=C sort -u) \
+    <(pacman -Qq | LC_ALL=C sort -u))
+if (( ${#missing[@]} )); then
+    sudo pacman -S --needed -- "${missing[@]}"
+fi
+{{ if .installAur }}
+if ! command -v paru >/dev/null; then
+    builddir=$(mktemp -d)
+    trap 'rm -rf -- "$builddir"' EXIT
+    git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$builddir/paru-bin"
+    (
+        cd "$builddir/paru-bin"
+        cat PKGBUILD
+        read -r -p "Build and install this paru-bin package? [y/N] " answer </dev/tty
+        [[ $answer == [yY] ]] || exit 1
+        makepkg -si
+    )
+fi
+aur=(
+{{ range .packages.aur }}    {{ . | quote }}
+{{ end }})
+if (( ${#aur[@]} )); then
+    paru -S --needed -- "${aur[@]}"
+fi
+{{ end -}}
+{{- end -}}

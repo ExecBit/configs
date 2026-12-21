@@ -1,0 +1,11 @@
+{{- if and (eq .chezmoi.os "linux") (ne .packageSet "none") .enableServices -}}
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -f /etc/arch-release ]] || exit 1
+units=(
+{{ range .services }}    {{ . | quote }}
+{{ end }})
+if (( ${#units[@]} )); then
+    sudo systemctl enable -- "${units[@]}"
+fi
+{{ end -}}

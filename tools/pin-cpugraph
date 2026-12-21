@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pin the exact binary tested by the release workflow, independent of local builds.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version=${1:-}
+[[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Usage: tools/pin-cpugraph v1.0.0" >&2; exit 2; }
+asset=waybar-cpugraph-linux-x86_64.so
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+gh release download "$version" --repo ExecBit/waybar-cpugraph --dir "$tmp" \
+    --pattern SHA256SUMS --pattern "$asset"
+read -r digest file < "$tmp/SHA256SUMS"
+[[ $file == "$asset" && $digest =~ ^[0-9a-f]{64}$ ]] || { echo "Invalid manifest" >&2; exit 1; }
+(cd "$tmp" && printf '%s  %s\n' "$digest" "$asset" | sha256sum --check -)
+pin=home/.chezmoidata/cpugraph.toml
+printf '[cpugraph]\nversion = "%s"\nsha256 = "%s"\n' "$version" "$digest" > "$pin.new"
+mv "$pin.new" "$pin"
+echo "Updated $pin for $version. Review and commit it with the configs."

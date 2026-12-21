@@ -1,0 +1,9 @@
+.config/fish/fish_variables
+.config/nvim/nvim.log
+.config/hypr/conf/input.conf
+.config/hypr/conf/monitor.conf
+.pi/agent/auth.json
+.pi/agent/trust.json
+.pi/agent/extensions/pi-telegram-notify/config.json
+.pi/agent/npm/node_modules
+.pi/agent/sessions

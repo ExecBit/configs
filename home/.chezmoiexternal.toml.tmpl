@@ -1,0 +1,8 @@
+# A fixed version and digest keep updates explicit. No checks at Waybar startup.
+{{ if and .cpuGraph (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") .cpugraph.version .cpugraph.sha256 }}
+[".config/waybar/cffi/waybar-cpugraph.so"]
+    type = "file"
+    url = "https://github.com/ExecBit/waybar-cpugraph/releases/download/{{ .cpugraph.version }}/waybar-cpugraph-linux-x86_64.so"
+    checksum.sha256 = "{{ .cpugraph.sha256 }}"
+    executable = true
+{{ end }}

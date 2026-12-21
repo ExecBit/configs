@@ -1,0 +1,16 @@
+name: Test dotfiles
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 10
+    steps:
+      - run: pacman -Syu --noconfirm --needed git chezmoi
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: tools/test

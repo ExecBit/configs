@@ -1,2 +1,10 @@
-hypr/conf/input.conf
-hypr/conf/monitor.conf
+home/dot_config/hypr/conf/input.conf
+home/dot_config/hypr/conf/monitor.conf
+home/dot_config/fish/fish_variables
+home/dot_config/nvim/*.log
+home/dot_config/waybar/cffi/
+home/dot_config/waybar/backup-*/
+home/dot_config/waybar/projects/
+home/dot_config/waybar/waybar-cpugraph/
+*.so
+*.so.new

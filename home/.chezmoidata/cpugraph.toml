@@ -1,0 +1,4 @@
+# Populated by tools/pin-cpugraph after GitHub Actions publishes the first release.
+[cpugraph]
+version = ""
+sha256 = ""
