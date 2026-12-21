@@ -1,4 +1,3 @@
-# Populated by tools/pin-cpugraph after GitHub Actions publishes the first release.
 [cpugraph]
-version = ""
-sha256 = ""
+version = "v1.0.0"
+sha256 = "3da9db3c17accab76b1e5c1138877e79824991f65514e724d94be24c4495a208"

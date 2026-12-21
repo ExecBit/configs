@@ -6,10 +6,12 @@ packages:
     - blueman
     - chezmoi
     - cliphist
+    - curl
     - fd
     - fish
     - fuzzel
     - fzf
+    - gawk
     - git
     - grim
     - hypridle
@@ -24,6 +26,8 @@ packages:
     - network-manager-applet
     - networkmanager
     - noto-fonts
+    - noto-fonts-cjk
+    - noto-fonts-emoji
     - npm
     - otf-font-awesome
     - papirus-icon-theme
@@ -36,11 +40,13 @@ packages:
     - qt5-wayland
     - qt5ct
     - qt6ct
+    - reflector
     - ripgrep
     - satty
     - slurp
     - swaync
     - thunar
+    - tree
     - ttf-jetbrains-mono
     - ttf-lilex-nerd
     - ttf-nerd-fonts-symbols

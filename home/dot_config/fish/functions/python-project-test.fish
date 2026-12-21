@@ -2,8 +2,8 @@ function python-project-test --description "Создать новый Python п�
     set -l project_name $argv[1]
     
     if test -z "$project_name"
-        echo "Использование: python-project-init <имя_проекта>"
-        echo "Пример: python-project-init my-package"
+        echo "Использование: python-project-test <имя_проекта>"
+        echo "Пример: python-project-test my-package"
         return 1
     end
     
@@ -485,7 +485,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     return 0
 
 
-if __name__ == \"__main__":
+if __name__ == \"__main__\":
     sys.exit(main())
 " > "$project_name/src/$package_name/cli.py"
 

@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Exercise real chezmoi without installing packages, contacting GitHub or touching the live home.
+# Apply only to an empty temporary HOME. Never run provisioning scripts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v chezmoi >/dev/null || { echo "Install chezmoi to run the integration test." >&2; exit 1; }
+case "${1:-}" in
+    "") release=false ;;
+    --release) release=true ;;
+    *) echo "Usage: tools/test [--release]" >&2; exit 2 ;;
+esac
+for tool in chezmoi fish git; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
+done
 sandbox=$(mktemp -d)
 trap 'rm -rf -- "$sandbox"' EXIT
 export HOME="$sandbox/user"
@@ -11,7 +18,10 @@ export XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
 unset CHEZMOI_SOURCE_DIR CHEZMOI_CONFIG_FILE
 mkdir -p "$HOME" "$sandbox/source"
 cp -R .chezmoiroot home "$sandbox/source/"
-printf '[cpugraph]\nversion = ""\nsha256 = ""\n' > "$sandbox/source/home/.chezmoidata/cpugraph.toml"
+pin="$sandbox/source/home/.chezmoidata/cpugraph.toml"
+if ! "$release"; then
+    printf '[cpugraph]\nversion = ""\nsha256 = ""\n' > "$pin"
+fi
 cd "$sandbox"
 cm() {
     chezmoi --source "$sandbox/source" --destination "$HOME" --config "$XDG_CONFIG_HOME/chezmoi/chezmoi.toml" "$@"
@@ -19,16 +29,32 @@ cm() {
 cm init --promptDefaults
 cm apply --exclude=scripts
 test -x "$HOME/.config/hypr/scripts/lock.sh"
-test -f "$HOME/.pi/agent/settings.json"
 test -f "$HOME/.config/nvim/init.lua"
 test ! -e "$HOME/.pi/agent/extensions/pi-telegram-notify/config.json"
 test ! -e "$HOME/.config/fish/fish_variables"
+test ! -e "$HOME/.Xdefaults"
+test ! -e "$HOME/.config/ironbar"
+settings="$HOME/.pi/agent/settings.json"
+test -s "$settings"
+if grep -qi 'apiKey' "$settings"; then exit 1; fi
+printf '{"localOnly":true}\n' > "$settings"
+for f in "$HOME"/.config/fish/{config.fish,functions/*.fish}; do fish -n "$f"; done
+# shellcheck disable=SC2016  # Fish expands HOME in the isolated process.
+fish --no-config -c 'set -p fish_function_path "$HOME/.config/fish/functions"; update-mirrors --help' | grep -q 'refresh'
 config="$HOME/.config/waybar/config.jsonc"
+library="$HOME/.config/waybar/cffi/waybar-cpugraph.so"
 test -s "$config"
-if grep -Fq 'cffi/cpugraph' "$config"; then exit 1; fi
-mkdir -p "$HOME/.config/waybar/cffi"
-touch "$HOME/.config/waybar/cffi/waybar-cpugraph.so"
+if "$release"; then
+    test -s "$library"
+    digest=$(awk -F'"' '/^sha256 = / {print $2}' "$pin")
+    printf '%s  %s\n' "$digest" "$library" | sha256sum --check -
+else
+    if grep -Fq 'cffi/cpugraph' "$config"; then exit 1; fi
+    mkdir -p "$(dirname "$library")"
+    touch "$library"
+fi
 cm apply --exclude=scripts
-grep -Fq "$HOME/.config/waybar/cffi/waybar-cpugraph.so" "$config"
+grep -Fq "$library" "$config"
+grep -Fxq '{"localOnly":true}' "$settings"
 cm verify --exclude=scripts
-echo "OK: isolated home, executable scripts, local plugin detection and repeat apply"
+echo "OK: isolated home, Fish, Pi settings, CPU graph and repeat apply"

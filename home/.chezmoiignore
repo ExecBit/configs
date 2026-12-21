@@ -7,3 +7,5 @@
 .pi/agent/extensions/pi-telegram-notify/config.json
 .pi/agent/npm/node_modules
 .pi/agent/sessions
+.config/fish/conf.d/fish_frozen_*.fish
+.pi/agent/extensions/cbmem.ts

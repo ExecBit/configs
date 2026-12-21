@@ -1,121 +1,219 @@
 # Рабочее окружение Arch Linux
 
-Репозиторий использует chezmoi. Файл `.chezmoiroot` указывает на `home/`.
-Только содержимое этой директории участвует в развёртывании. Git-история,
-документация, старый список пакетов и служебные команды остаются в репозитории.
+Здесь хранятся настройки Hyprland, Waybar, Fish, Neovim и других программ.
+[chezmoi](https://www.chezmoi.io/) берёт файлы из репозитория и раскладывает
+их по домашнему каталогу. Копировать папки вручную больше не нужно.
 
-## Существующий компьютер
+## Как это устроено
 
-Если вы уже переключили локальный репозиторий в `~/configs` на ветку с миграцией,
-установите chezmoi и выполните проверку, затем просмотрите изменения.
+| Где | Что там лежит |
+| --- | --- |
+| `~/configs` | Локальный Git-репозиторий. Рабочая ветка — `chezmoi` |
+| `~/configs/home` | Исходники для chezmoi. Этот каталог выбран в [.chezmoiroot](.chezmoiroot) |
+| `~/.config` | Рабочие файлы, которые читают программы |
+| `~/.config/chezmoi/chezmoi.toml` | Профиль и параметры только этого компьютера |
+| [optional/](optional/) | Ironbar, файлы X11 и дополнительные расширения Pi для ручной установки |
 
-```bash
-sudo pacman -S --needed chezmoi
-cd ~/configs
-./tools/test
-chezmoi init --source "$HOME/configs"
+```text
+GitHub  ── git pull ──▶  ~/configs/home/  ── chezmoi apply ──▶  ~/.config/
+GitHub  ◀── git push ──  ~/configs/home/  ◀── chezmoi re-add ── ~/.config/
+```
+
+`chezmoi apply` меняет файлы на компьютере. `git push` отправляет коммиты на GitHub.
+Между этими шагами ничего автоматически не публикуется.
+
+## Если компьютер уже настроен
+
+Начните с двух команд. Обе показывают план изменений.
+
+```sh
+chezmoi status
 chezmoi diff
 ```
 
-Проверка создаёт временный домашний каталог, отключает установку пакетов и
-загрузку плагина, дважды применяет файлы и запускает проверку результата.
-При инициализации `sourceDir` сохраняется в локальном файле
-`~/.config/chezmoi/chezmoi.toml`. После проверки различий выполните
-`chezmoi apply`. Чтобы пропустить установку пакетов и настройку служб при
-разовом применении, используйте `chezmoi apply --exclude=scripts`.
+Если вывода нет, файлы совпадают. Во второй колонке `status` буква `A` означает
+создание, `M` — изменение, `D` — удаление, `R` — запуск сценария. Если вы меняли
+рабочий файл и хотите сохранить правку, сначала перенесите её в репозиторий.
 
-## Новый компьютер
+### Хочу изменить настройку
 
-После публикации ветки `chezmoi` на GitHub на новой установке Arch с сетью,
-настроенным sudo и актуальными системными пакетами можно выполнить
+Например, для изменения цвета графика откройте исходник CSS командой
 
-```bash
-sudo pacman -S --needed git chezmoi
-chezmoi init --source "$HOME/configs" --branch chezmoi --apply https://github.com/ExecBit/configs.git
+```sh
+chezmoi edit --apply ~/.config/waybar/style.css
+pkill -USR2 -u "$(id -u)" -x waybar
 ```
 
-Когда миграция войдёт в основную ветку, уберите `--branch chezmoi`.
-Запускайте chezmoi от обычного пользователя. Для закрытого репозитория понадобится
-аутентификация Git. Существующему каталогу `~/configs` повторное клонирование не требуется.
+После закрытия редактора chezmoi обновит рабочий CSS. Команда `pkill`
+отправит Waybar сигнал перечитать настройки.
 
-## Параметры машины
+Чтобы сохранить удачную правку на GitHub, выполните
 
-Настройки можно поменять через `chezmoi edit-config`. Затем выполните
-`chezmoi diff` и `chezmoi apply`. При первой инициализации профилем служит
-`default`, установка пакетов и службы выключены, график включён при наличии библиотеки.
+```sh
+cd ~/configs
+git diff
+git add home/dot_config/waybar/style.css
+git diff --cached
+git commit -m "Update Waybar colors"
+git push
+```
 
-| profile | Начальные настройки Hyprland | Дополнения к набору desktop |
-| --- | --- | --- |
-| default | Автоматическое определение экрана | Нет |
-| home | profiles/home.lua | Docker, Compose |
-| office | profiles/office.lua | OpenVPN для NetworkManager |
-| laptop | Автоматическое определение экрана | brightnessctl, OpenVPN |
+### Уже изменил файл в ~/.config
 
-Существующий переключатель профилей Hyprland имеет приоритет. Он хранит выбор
-в `~/.cache/hypr_profile`. Переключение через fuzzel меняет только профиль Hyprland.
-На новом оборудовании сначала выберите default и проверьте имена видеовыходов.
+Для обычного файла, который уже есть в репозитории, например функции Fish,
+сохраните изменения в исходниках и проверьте результат.
 
-| packageSet | Действие |
+```sh
+chezmoi re-add ~/.config/fish/functions/update-mirrors.fish
+git -C ~/configs diff
+```
+
+Для **нового** файла используйте `chezmoi add ~/.config/fish/functions/my-function.fish`.
+Затем добавьте нужный файл в Git, сделайте коммит и отправьте его, как в примере выше.
+Добавляйте файлы по одному. В каталогах программ могут находиться токены,
+журналы, резервные копии и вложенные репозитории.
+
+У шаблонов `.tmpl` есть переменные. Для них используйте `chezmoi edit --apply`,
+чтобы сохранить условия и подстановки. Найти исходник рабочего файла можно
+командой `chezmoi source-path ~/.config/waybar/config.jsonc`.
+
+| Рабочий файл | Исходник в репозитории |
 | --- | --- |
-| none | Развернуть конфиги без вызовов pacman, paru и systemctl |
-| desktop | Установить рабочий стол, терминал, Neovim, шрифты и программы профиля |
-| full | Добавить остальные инструменты из списка, в том числе Docker и средства разработки. lib32 ставятся при подключённом multilib |
+| `~/.config/waybar/config.jsonc` | [config.jsonc.tmpl](home/dot_config/waybar/config.jsonc.tmpl) |
+| `~/.config/waybar/style.css` | [style.css](home/dot_config/waybar/style.css) |
+| `~/.config/hypr/hyprland.lua` | [hyprland.lua.tmpl](home/dot_config/hypr/hyprland.lua.tmpl) |
+| `~/.config/fish/config.fish` | [config.fish](home/dot_config/fish/config.fish) |
+| `~/.config/nvim/init.lua` | [init.lua](home/dot_config/nvim/init.lua) |
 
-Списки хранятся в [packages.yaml](home/.chezmoidata/packages.yaml). Скрипт
-`run_onchange_before` запускается при первом применении и изменении сформированного
-сценария. В pacman передаются только недостающие пакеты. Удаление строк из YAML
-не удаляет программы. Обычные обновления системы выполняются отдельно.
+### Хочу получить изменения с другого компьютера
 
-- `installAur = true` включает установку выбранных AUR-пакетов через paru.
-  Если paru отсутствует, скрипт покажет PKGBUILD пакета paru-bin и запросит подтверждение сборки.
-  Для работы нужны Git, base-devel и доступ к AUR. По умолчанию список состоит из zen-browser-bin и throne.
-- `enableServices = true` включает NetworkManager и Bluetooth для следующей загрузки.
-  Проверьте совместимость со своими сетевыми службами. Скрипт не останавливает запущенные службы.
-- Оба параметра действуют только с desktop или full. Выключение опции оставляет
-  ранее установленные пакеты и включённые службы на месте.
+Сначала сохраните локальные правки. Команда `chezmoi update` получает изменения
+из Git и применяет их за один шаг. Если хотите увидеть изменения до применения,
+выполните по очереди
 
-[Исходный список](docs/packages-original.list) оставлен для сравнения. Базовая
-система, sudo, ядро, прошивки, загрузчик, видеодрайверы и модули VirtualBox
-зависят от устройства и устанавливаются отдельно. Исключены устаревшие имена
-lib32-xcb-util, openssl-1.1 и vi. Для иконок используется otf-font-awesome,
-для портала рабочего стола выбран xdg-desktop-portal-hyprland. Дубликат xterm
-убран. Сторонние темы курсора и проприетарные шрифты не распространяются.
-
-## CPU-график Waybar
-
-Управляется параметром `cpuGraph`. При пустой записи в
-[cpugraph.toml](home/.chezmoidata/cpugraph.toml) шаблон использует уже установленную
-`~/.config/waybar/cffi/waybar-cpugraph.so`. Если её нет, оба упоминания модуля
-пропускаются. На Linux amd64 после фиксации релиза chezmoi скачивает библиотеку
-из GitHub Releases и сверяет SHA-256. В автозапуске остаётся обычный `waybar`.
-
-При выпуске новой версии сопровождающий выполняет из корня репозитория
-
-```bash
-tools/pin-cpugraph v1.0.0
-git diff -- home/.chezmoidata/cpugraph.toml
-git add home/.chezmoidata/cpugraph.toml
-git commit -m "Pin waybar-cpugraph v1.0.0"
+```sh
+git -C ~/configs pull --ff-only
+chezmoi diff
+chezmoi apply
 ```
 
-Команда требует GitHub CLI и проверяет скачанную библиотеку по SHA256SUMS.
-После коммита и публикации конфигов другие компьютеры получают эту версию
-через `chezmoi update`. Замена уже загруженной библиотеки требует полного
-перезапуска процесса Waybar. При первом подключении достаточно SIGUSR2.
-Отключение `cpuGraph` убирает модуль из конфигурации и прекращает его загрузку.
+Можно применить только один файл, например `chezmoi apply ~/.config/waybar/style.css`.
 
-## Ежедневная работа
+## Установка на новый компьютер
 
-- `chezmoi diff` показывает различия, `chezmoi apply` применяет их.
-- `chezmoi edit --apply ~/.config/waybar/config.jsonc` открывает исходный шаблон.
-- Для обычных файлов, отредактированных на месте, используйте
-  `chezmoi re-add ~/.config/waybar/style.css`, затем проверьте и закоммитьте изменения в Git.
-- `chezmoi update` получает изменения отслеживаемой ветки Git и применяет их.
-  Для локальной ветки без upstream используйте `chezmoi apply`.
-- Не добавляйте целиком каталог Waybar с резервными копиями или вложенными репозиториями.
-  Состояние Fish, журналы Neovim и данные авторизации Pi остаются локальными.
-  Подробности есть в [описании Pi](docs/pi.md).
+Нужны установленный Arch Linux с актуальными пакетами, интернет и sudo.
+Выполняйте команды от обычного пользователя. Если в `~/configs` уже есть
+этот репозиторий, проверьте ветку через `git -C ~/configs status -sb`
+и используйте `chezmoi init --source "$HOME/configs"` без адреса GitHub.
 
-Справка по [инициализации](https://www.chezmoi.io/reference/commands/init/),
-[внешним файлам](https://www.chezmoi.io/reference/special-files/chezmoiexternal-format/)
-и [пакетам](https://www.chezmoi.io/user-guide/advanced/install-packages-declaratively/).
+Для новой машины выполните
+
+```sh
+sudo pacman -S --needed git chezmoi
+chezmoi init --source "$HOME/configs" --branch chezmoi https://github.com/ExecBit/configs.git
+chezmoi diff
+```
+
+После просмотра изменений выполните `chezmoi apply`. Если нужны программы,
+выберите при инициализации `desktop` или `full`. Установка пакетов может запросить
+пароль sudo и подтверждение. После первого развёртывания войдите в сессию Hyprland.
+
+### Как отвечать на вопросы при инициализации
+
+| Вопрос | Что выбрать |
+| --- | --- |
+| Machine profile | `default` для автоопределения монитора. Остальные варианты описаны ниже |
+| Arch packages | `none` для настроенной машины, `desktop` для нового рабочего стола, `full` для расширенного набора |
+| Install optional AUR packages | Включайте только для установки дополнительных программ из AUR через paru |
+| Enable NetworkManager and Bluetooth | Включает службы со следующей загрузки. Учитывайте уже настроенные сетевые службы |
+| Enable Waybar CPU graph | `yes` для автоматического подключения плагина |
+
+При выборе `none` вопросы про AUR и службы пропускаются.
+Чтобы поменять ответы позже, выполните `chezmoi edit-config`.
+Пример настроек уже работающей машины в секции `[data]` приведён ниже.
+Сохраните существующую строку `sourceDir` в начале файла.
+
+```toml
+[data]
+    profile = "default"
+    packageSet = "none"
+    installAur = false
+    enableServices = false
+    cpuGraph = true
+```
+
+После редактирования проверьте `chezmoi diff` и выполните `chezmoi apply`.
+Разово пропустить установку пакетов и настройку служб можно через
+`chezmoi apply --exclude=scripts`.
+
+### Профили и пакеты
+
+| Профиль | Мониторы при первом входе | Дополнения к desktop |
+| --- | --- | --- |
+| default | Автоматически | Нет |
+| home | [Дом](home/dot_config/hypr/profiles/home.lua) | Docker и Compose |
+| office | [Офис](home/dot_config/hypr/profiles/office.lua) | OpenVPN для NetworkManager |
+| laptop | Автоматически | brightnessctl и OpenVPN |
+
+В Hyprland сочетание Super + Shift + M запускает переключатель профиля.
+Выбор сохраняется в `~/.cache/hypr_profile` и имеет приоритет над начальным.
+Это переключает настройки Hyprland без переустановки пакетов.
+
+Список программ находится в [packages.yaml](home/.chezmoidata/packages.yaml).
+В секцию `desktop` добавляйте обязательные программы, в `full` — дополнительные,
+а в `aur` — пакеты AUR. Набор `full` также включает `desktop` и пакеты lib32
+при включённом multilib. Ядро, загрузчик, драйверы и модули VirtualBox
+подбираются отдельно. [Старый список](docs/packages-original.list) оставлен для сравнения.
+
+Сценарий установки запускается при первом применении и при изменении его
+сформированного содержимого. В pacman передаются только отсутствующие пакеты.
+Если включён AUR и нет paru, сценарий покажет PKGBUILD paru-bin и запросит
+подтверждение сборки. Удаление строк из YAML не удаляет уже установленные
+программы. Отключение управления службами сохраняет их текущее состояние.
+
+### Шрифты и Fish
+
+В `desktop` входят Noto Sans, `noto-fonts-cjk` для китайского, японского и корейского
+текста, `noto-fonts-emoji`, JetBrains Mono, Lilex Nerd Font и наборы символов.
+В `full` дополнительно есть Adobe Source Han Sans JP. Проверить выбор шрифта
+можно командой `fc-match 'sans-serif:lang=ja'`.
+
+Функция [update-mirrors](home/dot_config/fish/functions/update-mirrors.fish)
+вызывается вручную из Fish. Для справки выполните `update-mirrors --help`.
+Обычный запуск использует кэш до часа, `update-mirrors --refresh` повторяет
+замер. Функция проверяет HTTPS-зеркала и требует минимум три доступных.
+Для замены `/etc/pacman.d/mirrorlist` запрашивается sudo, старая версия
+сохраняется в `/etc/pacman.d/mirrorlist.bak`. При запуске chezmoi функция не выполняется.
+
+## Обновление графика CPU
+
+На Linux x86-64 при включённом `cpuGraph` chezmoi скачивает библиотеку
+[waybar-cpugraph](https://github.com/ExecBit/waybar-cpugraph/releases)
+и проверяет SHA-256 по [зафиксированной версии](home/.chezmoidata/cpugraph.toml).
+Waybar загружает локальную библиотеку. Сеть при старте панели не нужна.
+
+Для перехода на новый релиз подставьте его тег вместо `v1.0.0`.
+Потребуется авторизованный GitHub CLI.
+
+```sh
+cd ~/configs
+./tools/pin-cpugraph v1.0.0
+git diff -- home/.chezmoidata/cpugraph.toml
+chezmoi apply ~/.config/waybar
+```
+
+После замены уже загруженной библиотеки полностью перезапустите процесс Waybar.
+Для первой загрузки достаточно сигнала SIGUSR2. Закоммитьте изменение
+`cpugraph.toml` и отправьте его на GitHub, чтобы другие компьютеры получили ту же версию.
+Для отключения установите `cpuGraph = false` и примените конфигурацию.
+
+## Проверка и приватные данные
+
+Из корня репозитория запустите `./tools/test` для автономной проверки
+или `./tools/test --release` для проверки с реальной загрузкой релиза.
+Тест использует временный домашний каталог, отключает установку пакетов,
+проверяет синтаксис Fish и повторное применение файлов.
+
+[Настройки Pi](docs/pi.md) создаются только при отсутствии файла.
+Токены, локальные провайдеры, история сессий, `fish_variables` и файлы миграции
+Fish остаются на компьютере. Перед каждым коммитом просмотрите `git diff --cached`.

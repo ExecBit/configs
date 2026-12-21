@@ -9,7 +9,7 @@ jobs:
     container: archlinux:base
     timeout-minutes: 10
     steps:
-      - run: pacman -Syu --noconfirm --needed git chezmoi
+      - run: pacman -Syu --noconfirm --needed git chezmoi fish
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

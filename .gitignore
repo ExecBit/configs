@@ -8,3 +8,8 @@ home/dot_config/waybar/projects/
 home/dot_config/waybar/waybar-cpugraph/
 *.so
 *.so.new
+home/dot_pi/agent/settings.json
+home/dot_pi/agent/private_settings.json
+home/dot_pi/agent/extensions/cbmem.ts
+home/dot_config/fish/conf.d/fish_frozen_*.fish
+optional/pi-extensions/pi-telegram-notify/config.json
