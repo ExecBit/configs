@@ -55,6 +55,7 @@
         "cffi/cpugraph",
         {{- end }}
         "disk",
+        "custom/power-profile",
         "battery"
     ],
 
@@ -132,6 +133,19 @@
         "format": " {specific_free:0.2f} GB ({percentage_used}%)",
         //"format": " {free} GB ({percentage_used}%)",
         "unit": "GB"
+    },
+
+    "custom/power-profile": {
+        "exec-if": "grep -qx thinkpad-acpi-profile /sys/class/platform-profile/platform-profile-0/name 2>/dev/null && test -r /sys/class/power_supply/AC/online",
+        "exec": "exec ~/.config/waybar/power-profile.py",
+        "return-type": "json",
+        "restart-interval": 3,
+        "exec-on-event": false,
+        "on-click": "~/.config/waybar/power-profile.py next",
+        "on-click-right": "~/.config/waybar/power-profile.py auto",
+        "on-scroll-up": "~/.config/waybar/power-profile.py up",
+        "on-scroll-down": "~/.config/waybar/power-profile.py down",
+        "smooth-scrolling-threshold": 1
     },
 
     "battery": {

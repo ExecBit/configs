@@ -44,6 +44,11 @@ fish --no-config -c 'set -p fish_function_path "$HOME/.config/fish/functions"; u
 config="$HOME/.config/waybar/config.jsonc"
 library="$HOME/.config/waybar/cffi/waybar-cpugraph.so"
 test -s "$config"
+test -x "$HOME/.config/waybar/power-profile.py"
+test -x "$HOME/.config/waybar/enable-power-profile"
+bash -n "$HOME/.config/waybar/enable-power-profile"
+grep -Fq '"custom/power-profile"' "$config"
+if grep -Fq '/home/' "$HOME/.config/waybar/enable-power-profile"; then exit 1; fi
 if "$release"; then
     test -s "$library"
     digest=$(awk -F'"' '/^sha256 = / {print $2}' "$pin")

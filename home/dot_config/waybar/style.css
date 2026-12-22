@@ -56,6 +56,7 @@ window#waybar.solo #workspaces button {
 #backlight,
 #disk,
 #custom-notification,
+#custom-power-profile,
 #battery {
   margin: 5px;
   padding-left: 10px;
@@ -64,6 +65,18 @@ window#waybar.solo #workspaces button {
   color: @lavender;
   background-color: @bg;
 }
+
+#custom-power-profile {
+  font-family: "Lilex Nerd Font";
+  font-size: 15pt;
+  min-width: 22px;
+  padding: 0 10px;
+}
+
+#custom-power-profile.low-power { color: @green; }
+#custom-power-profile.performance { color: @peach; }
+#custom-power-profile.unknown { color: @red; }
+#custom-power-profile:hover { background-color: @bg-hover; }
 
 #cpu-graph {
   margin: 5px;
